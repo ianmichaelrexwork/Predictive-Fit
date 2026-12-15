@@ -1,0 +1,529 @@
+---
+title: 'Project #2'
+author: "Ian Rex"
+date: "2025-04-09"
+output:
+  word_document: default
+  html_document: default
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+## World
+
+```{r World}
+library(Metrics)
+Pop<-c(2.740213792,3.015470894,3.334533703,3.694683794,4.070735277,4.447606236,4.868943465,5.327803110,5.758878982,6.171702993,6.586970132,7.021732148,7.470491872,7.887001292,8.231613070,8.569124911,8.885210181,9.177190203,9.439639668,9.664378587)
+
+## Discrete Quadratic
+
+Pn=NULL; Pn1=NULL; Pn1Pn=NULL
+n<-c(0,5,10,15,20,25,30,35,40,45,50,55,60,65,70,75,80,85,90,95)
+
+for (i in 1:5) {
+  Pn[i]<-Pop[i]
+  Pn1[i]<-Pop[i+1]
+  Pn1Pn[i]<-(Pn1[i]/Pn[i])
+}; lmP<-summary(lm(Pn1Pn~Pn)); lmP; DQProj=NULL; DQProj[1]<-Pop[1]
+
+for (i in 1:19) {
+  DQProj[i+1]<-((lmP$coefficients[2]*DQProj[i]+lmP$coefficients[1])*DQProj[i])
+}; rm("Pn","Pn1","Pn1Pn","lmP")
+
+## Fibonacci
+
+PnPn1 <- NULL; Pn2Pn1 <- NULL
+
+for (i in 1:13) {
+  PnPn1[i] <- Pop[i+2]/Pop[i+1]
+  Pn2Pn1[i] <- Pop[i]/Pop[i+1]
+}
+
+Pnlm <- summary(lm(PnPn1~Pn2Pn1)); Pnlm; FibProj=NULL; FibProj[1] <- Pop[1]
+FibProj[2] <- Pop[2]
+
+for (i in 1:18) {
+FibProj[i+2] <- Pnlm$coefficients[1]*FibProj[i+1]+Pnlm$coefficients[2]*FibProj[i]
+}; rm("Pnlm","Pn2Pn1","PnPn1")
+
+## "Limited Growth"
+
+dPdt<-NULL; k<-NULL
+Proj<-c(2.740213792,3.015470894,3.334533703,3.694683794,4.070735277,4.447606236,4.868943465,5.327803110,5.758878982,6.171702993,6.586970132,7.021732148,7.470491872,7.887001292,7.954448391,8.021407192,8.091734930,8.161972572,8.231613070)
+y<-c(0,5,10,15,20,25,30,35,40,45,50,55,60,65,66,67,68,69,70)
+
+for (i in 1:18) {
+  dPdt[i]<-(Proj[i+1]-Proj[i])/(y[i+1]-y[i])
+}
+
+for (i in 1:18) {
+  k[i]<-dPdt[i]/Proj[i+1]
+}
+
+k; fit<-summary(lm(k~Proj[2:19])); fit; A=coef(fit)[2]; B=coef(fit)[1]; A; B
+h=5; ODEProj<-NULL; ODEProj[1]<-Proj[1]
+for (i in 1:19) {
+  ODEProj[i+1]<-(h*A*ODEProj[i]+(1+B*h))*ODEProj[i]
+}; rm("A","B","dPdt","h","k","y","Proj","fit")
+
+## Exponential Growth Model
+
+t<-n[1:5]; y<-Pop[1:5]; summary(lm(log(y)~t))
+r1<-summary(lm(log(y)~t))$coefficient[2]; r1; t2<-log(2)/r1; t2; ExpProj=NULL
+ExpProj[1]<-Pop[1]
+
+for (i in 1:19) {
+  ExpProj[i+1]<-ExpProj[1]*exp(r1*n[i+1])
+}; rm("r1","t","t2","y")
+
+## Limited Growth Logistic
+
+p <- Pop[1:20]; lnp <- NULL 
+for (i in 1:19) {
+  lnp[i] <- log(p[i+1])-log(p[i])
+}
+lsl <- lm(lnp~p[1:19])
+summary(lsl); r <- summary(lsl)$coefficient[1]; r
+a <- summary(lsl)$coefficient[2]; K <- -r/a; K
+
+C <- p[1]/(K-p[1]); lglProj <- NULL
+for (i in 1:20) {
+  lglProj[i] <- (C*K*exp(r*n[i]))/(1+C*exp(r*n[i]))
+}; rm("a","C","K","r")
+
+## Gompertz
+
+ln <-log(Pop[1:19]); lsl <- lm(lnp~ln); summary(lsl)
+a <- summary(lsl)$coefficient[2]; rho <- -a; rho
+b <- summary(lsl)$coefficient[1]; K <- exp(b/rho); K
+
+r0 <- log(K/p[1])*rho; GompertzProj <- NULL
+for (i in 1:20) {
+  GompertzProj[i] <- (K*exp((-r0/rho)*exp(-rho*n[i])))
+}; rm("a","b","K","ln","lnp","p","r0","rho","lsl")
+
+plot(n, Pop, type = "b", col="blue", pch=19, ylim = c(2.5,16),  main = "Projection & Models", ylab="Population in Billions")
+lines(n, DQProj, col = "darkred", lwd = 2); mse(Pop,DQProj)
+lines(n, FibProj, col = "red", lwd = 2); mse(Pop,FibProj)
+lines(n, ODEProj, col = "darkorange", lwd = 2); mse(Pop,ODEProj)
+lines(n, ExpProj, col = "yellow", lwd = 2); mse(Pop,ExpProj)
+lines(n, lglProj, col = "green", lwd = 2); mse(Pop,lglProj)
+lines(n, GompertzProj, col = "darkgreen", lwd = 2); mse(Pop,GompertzProj)
+legend("topleft", legend = c("Pop","DQ","Fib","ODE","Exp","lgl","Gmp"), 
+col = c("blue", "darkred", "red","darkorange","yellow","green","darkgreen"), lwd = 2)
+```
+
+## CPI
+
+```{r CPI}
+rm(list=ls())
+library(Metrics)
+CPI<-read.csv('MedCPISmooth.csv')
+CPIV<-CPI$value[1:24]
+
+## Discrete Quadratic
+
+Pn=NULL; Pn1=NULL; Pn1Pn=NULL
+n<-(CPI$YEAR[1:24]-CPI$YEAR[1])
+
+for (i in 1:6) {
+  Pn[i]<-CPIV[i]
+  Pn1[i]<-CPIV[i+1]
+  Pn1Pn[i]<-(Pn1[i]/Pn[i])
+}; lmP<-summary(lm(Pn1Pn~Pn)); lmP; DQProj=NULL; DQProj[1]<-CPIV[1]
+
+for (i in 1:23) {
+  DQProj[i+1]<-((lmP$coefficients[2]*DQProj[i]+lmP$coefficients[1])*DQProj[i])
+}; rm("Pn","Pn1","Pn1Pn","lmP")
+
+## Fibonacci
+
+PnPn1 <- NULL; Pn2Pn1 <- NULL
+
+for (i in 1:16) {
+  PnPn1[i] <- CPIV[i+2]/CPIV[i+1]
+  Pn2Pn1[i] <- CPIV[i]/CPIV[i+1]
+}
+
+Pnlm <- summary(lm(PnPn1~Pn2Pn1)); Pnlm; FibProj=NULL; FibProj[1] <- CPIV[1]
+FibProj[2] <- CPIV[2]
+
+for (i in 1:22) {
+FibProj[i+2] <- Pnlm$coefficients[1]*FibProj[i+1]+Pnlm$coefficients[2]*FibProj[i]
+}; rm("Pnlm","Pn2Pn1","PnPn1")
+
+## "Limited Growth"
+
+dPdt<-NULL; k<-NULL
+Proj<-CPIV
+y<-n
+
+for (i in 1:23) {
+  dPdt[i]<-(Proj[i+1]-Proj[i])/(y[i+1]-y[i])
+}
+
+for (i in 1:23) {
+  k[i]<-dPdt[i]/Proj[i+1]
+}
+
+k; fit<-summary(lm(k~Proj[2:24])); fit; A=coef(fit)[2]; B=coef(fit)[1]; A; B
+h=.25; ODEProj<-NULL; ODEProj[1]<-Proj[1]
+for (i in 1:23) {
+  ODEProj[i+1]<-(h*A*ODEProj[i]+(1+B*h))*ODEProj[i]
+}; rm("A","B","dPdt","h","k","y","Proj","fit")
+
+## Exponential Growth Model
+
+t<-n[1:5]; y<-CPIV[1:5]; summary(lm(log(y)~t))
+r1<-summary(lm(log(y)~t))$coefficient[2]; r1; t2<-log(2)/r1; t2; ExpProj=NULL
+ExpProj[1]<-CPIV[1]
+
+for (i in 1:23) {
+  ExpProj[i+1]<-ExpProj[1]*exp(r1*n[i+1])
+}; rm("r1","t","t2","y")
+
+## Limited Growth Logistic
+
+p <- CPIV[1:24]; lnp <- NULL 
+for (i in 1:23) {
+  lnp[i] <- log(p[i+1])-log(p[i])
+}
+lsl <- lm(lnp~p[1:23])
+summary(lsl); r <- summary(lsl)$coefficient[1]; r
+a <- summary(lsl)$coefficient[2]; K <- -r/a; K
+
+C <- p[1]/(K-p[1]); lglProj <- NULL
+for (i in 1:24) {
+  lglProj[i] <- (C*K*exp(r*n[i]))/(1+C*exp(r*n[i]))
+}; rm("a","C","K","r")
+
+## Gompertz
+
+ln <-log(CPIV[1:23]); lsl <- lm(lnp~ln); summary(lsl)
+a <- summary(lsl)$coefficient[2]; rho <- -a; rho
+b <- summary(lsl)$coefficient[1]; K <- exp(b/rho); K
+
+r0 <- log(K/p[1])*rho; GompertzProj <- NULL
+for (i in 1:24) {
+  GompertzProj[i] <- (K*exp((-r0/rho)*exp(-rho*n[i])))
+}; rm("a","b","K","ln","lnp","p","r0","rho","lsl")
+
+plot(n, CPIV, type = "b", col="blue", pch=19, ylim = c(13,18),  main = "Projection & Models", ylab="Consumer Price Index (CPI) Medical Value")
+lines(n, DQProj, col = "darkred", lwd = 2); mse(CPIV,DQProj)
+lines(n, FibProj, col = "red", lwd = 2); mse(CPIV,FibProj)
+lines(n, ODEProj, col = "darkorange", lwd = 2); mse(CPIV,ODEProj)
+lines(n, ExpProj, col = "yellow", lwd = 2); mse(CPIV,ExpProj)
+lines(n, lglProj, col = "green", lwd = 4); mse(CPIV,lglProj)
+lines(n, GompertzProj, col = "darkgreen", lwd = 2); mse(CPIV,GompertzProj)
+legend("topleft", legend = c("CPIV","DQ","Fib","ODE","Exp","lgl","Gmp"), 
+col = c("blue", "darkred", "red","darkorange","yellow","green","darkgreen"), lwd = 2)
+```
+
+## Tumor
+
+```{r Tumor}
+rm(list=ls())
+library(Metrics)
+v <- c(225,300,582,650,680,930); n <- c(0,9,20,32,43,54,65,76,82,87,93,98,107,114)
+V<-c(225,300,582,650,680,930,1225,1464,1911,2184,2570,2721,2948,3503)
+
+## Discrete Quadratic
+
+Pn=NULL; Pn1=NULL; Pn1Pn=NULL
+
+for (i in 2:6) {
+  Pn[i]<-V[i]
+  Pn1[i]<-V[i+1]
+  Pn1Pn[i]<-(Pn1[i]/Pn[i])
+}; lmP<-summary(lm(Pn1Pn~Pn)); lmP; DQProj=NULL; DQProj[1]<-V[1]
+
+for (i in 1:13) {
+  DQProj[i+1]<-((lmP$coefficients[2]*DQProj[i]+lmP$coefficients[1])*DQProj[i])
+}; rm("Pn","Pn1","Pn1Pn","lmP")
+
+## Fibonacci
+
+PnPn1 <- NULL; Pn2Pn1 <- NULL
+
+for (i in 1:12) {
+  PnPn1[i] <- (V[i+2]/V[i+1])
+  Pn2Pn1[i] <- (V[i]/V[i+1])
+}
+
+Pnlm <- summary(lm(PnPn1~Pn2Pn1)); Pnlm; FibProj=NULL; FibProj[1] <- V[1]
+FibProj[2] <- V[2]
+
+for (i in 1:12) {
+FibProj[i+2] <- Pnlm$coefficients[1]*FibProj[i+1]+Pnlm$coefficients[2]*FibProj[i]
+}; rm("Pnlm","Pn2Pn1","PnPn1")
+
+## "Limited Growth"
+
+dPdt<-NULL; k<-NULL
+Proj<-V
+y<-n
+
+for (i in 1:13) {
+  dPdt[i]<-(Proj[i+1]-Proj[i])/(y[i+1]-y[i])
+}
+
+for (i in 1:13) {
+  k[i]<-dPdt[i]/Proj[i+1]
+}
+
+k; fit<-summary(lm(k~Proj[2:14])); fit; A=coef(fit)[2]; B=coef(fit)[1]; A; B
+h=n; ODEProj<-NULL; ODEProj[1]<-Proj[1]
+for (i in 1:13) {
+  ODEProj[i+1]<-(h[i]*A*ODEProj[i]+(1+B*h[i]))*ODEProj[i]
+}; rm("A","B","dPdt","h","k","y","Proj","fit")
+
+## Exponential Growth Model
+
+t<-n[1:5]; y<-V[1:5]; summary(lm(log(y)~t))
+r1<-summary(lm(log(y)~t))$coefficient[2]; r1; t2<-log(2)/r1; t2; ExpProj=NULL
+ExpProj[1]<-V[1]
+
+for (i in 1:13) {
+  ExpProj[i+1]<-ExpProj[1]*exp(r1*n[i+1])
+}; rm("r1","t","t2","y")
+
+## Limited Growth Logistic
+
+p <- V[1:14]; lnp <- NULL; d <- c(9,11,12,11,11)
+
+for (i in 1:7) {
+  lnp[i] <- (log(p[i+1])-log(p[i]))/d[i]
+}
+lsl <- lm(lnp~p[2:8])
+summary(lsl); r <- summary(lsl)$coefficient[1]; r
+a <- summary(lsl)$coefficient[2]; K <- -r/a; K
+C <- p[2]/(K-p[2]); lglProj <- NULL;
+for (i in 1:14) {
+  lglProj[i] <- (C*K*exp(r*n[i]))/(1+C*exp(r*n[i]))
+}; rm("a","C","K","r")
+
+## Gompertz
+
+v <- c(225,300,582,650,680,930); lnv <- NULL; d <- c(9,11,12,11,11)
+for (i in 1:5) {
+  lnv[i] <- (log(v[i+1])-log(v[i]))/d[i]
+}
+ln <-c(log(300),log(582),log(650),log(680),log(930))
+lsl <- lm(lnv~ln); summary(lsl); a <- summary(lsl)$coefficient[2]; rho <- -a; rho
+b <- summary(lsl)$coefficient[1]; K <- exp(b/rho); K
+
+r0 <- log(K/v[2])*rho; GompertzProj <- NULL
+t <- c(-9,0,11,23,34,45,56,67,73,78,84,89,98,105)
+for (i in 1:14) {
+  GompertzProj[i] <- (K*exp((-r0/rho)*exp(-rho*t[i])))
+}; GompertzProj; V<-c(225,300,582,650,680,930,1225,1464,1911,2184,2570,2721,2948,3503); rm("a","b","d","K","ln","lnp","lnv","p","rho","r0","t","v")
+
+plot(n, V, type = "b", col="blue", pch=19, ylim = c(200,5000),  main = "Projection & Models", ylab="Tumor Volume")
+lines(n, DQProj, col = "darkred", lwd = 2); mse(V,DQProj)
+lines(n, FibProj, col = "red", lwd = 2); mse(V,FibProj)
+lines(n, ODEProj, col = "darkorange", lwd = 2); mse(V,ODEProj)
+lines(n, ExpProj, col = "yellow", lwd = 2); mse(V,ExpProj)
+lines(n, lglProj, col = "green", lwd = 2); mse(V,lglProj)
+lines(n, GompertzProj, col = "darkgreen", lwd = 2); mse(V,GompertzProj)
+legend("topleft", legend = c("CPIV","DQ","Fib","ODE","Exp","lgl","Gmp"), 
+col = c("blue", "darkred", "red","darkorange","yellow","green","darkgreen"), lwd = 2)
+```
+
+## Phosphorus
+
+```{r Phosphorus}
+rm(list=ls())
+library(Metrics)
+Lake<-read.csv('ChlaData.csv')
+Okaro<-(Lake[Lake$LakeName=="Lake Okaro",]); rm("Lake"); Okaro<-Okaro[37:60,]
+Time <- as.integer(Okaro$Year)+(as.integer(Okaro$Month)-1)/12
+TP<-Okaro$TP
+
+## Discrete Quadratic
+
+Pn=NULL; Pn1=NULL; Pn1Pn=NULL
+n<-Time-Time[1]
+
+for (i in 1:6) {
+  Pn[i]<-TP[i]
+  Pn1[i]<-TP[i+1]
+  Pn1Pn[i]<-(Pn1[i]/Pn[i])
+}; lmP<-summary(lm(Pn1Pn~Pn)); lmP; DQProj=NULL; DQProj[1]<-TP[1]
+
+for (i in 1:23) {
+  DQProj[i+1]<-((lmP$coefficients[2]*DQProj[i]+lmP$coefficients[1])*DQProj[i])
+}; rm("Pn","Pn1","Pn1Pn","lmP")
+
+## Fibonacci
+
+PnPn1 <- NULL; Pn2Pn1 <- NULL
+
+for (i in 1:16) {
+  PnPn1[i] <- TP[i+2]/TP[i+1]
+  Pn2Pn1[i] <- TP[i]/TP[i+1]
+}
+
+Pnlm <- summary(lm(PnPn1~Pn2Pn1)); Pnlm; FibProj=NULL; FibProj[1] <- TP[1]
+FibProj[2] <- TP[2]
+
+for (i in 1:22) {
+FibProj[i+2] <- Pnlm$coefficients[1]*FibProj[i+1]+Pnlm$coefficients[2]*FibProj[i]
+}; rm("Pnlm","Pn2Pn1","PnPn1")
+
+## "Limited Growth"
+
+dPdt<-NULL; k<-NULL
+Proj<-TP
+y<-n
+
+for (i in 1:23) {
+  dPdt[i]<-(Proj[i+1]-Proj[i])/(y[i+1]-y[i])
+}
+
+for (i in 1:23) {
+  k[i]<-dPdt[i]/Proj[i+1]
+}
+
+k; fit<-summary(lm(k~Proj[2:24])); fit; A=coef(fit)[2]; B=coef(fit)[1]; A; B
+h=(.25/3); ODEProj<-NULL; ODEProj[1]<-Proj[1]
+for (i in 1:23) {
+  ODEProj[i+1]<-(h*A*ODEProj[i]+(1+B*h))*ODEProj[i]
+}; rm("A","B","dPdt","h","k","y","Proj","fit")
+
+## Exponential Growth Model
+
+t<-n[1:5]; y<-TP[1:5]; summary(lm(log(y)~t))
+r1<-summary(lm(log(y)~t))$coefficient[2]; r1; t2<-log(2)/r1; t2; ExpProj=NULL
+ExpProj[1]<-TP[1]
+
+for (i in 1:23) {
+  ExpProj[i+1]<-ExpProj[1]*exp(r1*n[i+1])
+}; rm("r1","t","t2","y")
+
+## Limited Growth Logistic
+
+p <- TP[1:24]; lnp <- NULL 
+for (i in 1:23) {
+  lnp[i] <- log(p[i+1])-log(p[i])
+}
+lsl <- lm(lnp~p[1:23])
+summary(lsl); r <- summary(lsl)$coefficient[1]; r
+a <- summary(lsl)$coefficient[2]; K <- -r/a; K
+
+C <- p[1]/(K-p[1]); lglProj <- NULL
+for (i in 1:24) {
+  lglProj[i] <- (C*K*exp(r*n[i]))/(1+C*exp(r*n[i]))
+}; rm("a","C","K","r")
+
+## Gompertz
+
+ln <-log(TP[1:23]); lsl <- lm(lnp~ln); summary(lsl)
+a <- summary(lsl)$coefficient[2]; rho <- -a; rho
+b <- summary(lsl)$coefficient[1]; K <- exp(b/rho); K
+
+r0 <- log(K/p[1])*rho; GompertzProj <- NULL
+for (i in 1:24) {
+  GompertzProj[i] <- (K*exp((-r0/rho)*exp(-rho*n[i])))
+}; rm("a","b","K","ln","lnp","p","r0","rho","lsl")
+
+plot(n, TP, type = "b", col="blue", pch=19, ylim = c(0,.16),  main = "Projection & Models", ylab="Phosphorus (mg/L)")
+lines(n, DQProj, col = "darkred", lwd = 2); mse(TP,DQProj)
+lines(n, FibProj, col = "red", lwd = 2); mse(TP,FibProj)
+lines(n, ODEProj, col = "darkorange", lwd = 2); mse(TP,ODEProj)
+lines(n, ExpProj, col = "yellow", lwd = 2); mse(TP,ExpProj)
+lines(n, lglProj, col = "green", lwd = 2); mse(TP,lglProj)
+lines(n, GompertzProj, col = "darkgreen", lwd = 2); mse(TP,GompertzProj)
+```
+
+## Car_Price
+
+```{r Car_Price}
+library(MASS)
+rm(list=ls())
+library(Metrics)
+Car<-read.csv("Price_Car.csv")
+stepAIC(lm(price~.-carwidth-carheight-carlength, data=Car,), direction='both')
+CarPrice<-summary(lm(price~.-carwidth-carheight-carlength-boreratio-highwaympg-curbweight, data = Car)); CarPrice
+
+## Individual—horsepower
+
+## Discrete Quadratic
+
+Horse<-c(Car$horsepower[19],Car$horsepower[31],Car$horsepower[33],Car$horsepower[34],Car$horsepower[44],Car$horsepower[60],Car$horsepower[82],Car$horsepower[109],Car$horsepower[110],Car$horsepower[120],Car$horsepower[133],Car$horsepower[146],Car$horsepower[166],Car$horsepower[168],Car$horsepower[181],Car$horsepower[199])
+Price<-c(Car$price[19],Car$price[31],Car$price[33],Car$price[34],Car$price[44],Car$price[60],Car$price[82],Car$price[109],Car$price[110],Car$price[120],Car$price[133],Car$price[146],Car$price[166],Car$price[168],Car$price[181],Car$price[199])
+
+Pn=NULL; Pn1=NULL; Pn1Pn=NULL
+
+for (i in 1:8) {
+  Pn[i]<-Price[i]
+  Pn1[i]<-Price[i+1]
+  Pn1Pn[i]<-(Pn1[i]/Pn[i])
+}; lmP<-summary(lm(Pn1Pn~Pn)); lmP; DQProj=NULL; DQProj[1]<-Price[1]
+
+for (i in 1:15) {
+  DQProj[i+1]<-((lmP$coefficients[2]*DQProj[i]+lmP$coefficients[1])*DQProj[i])
+}; rm("Pn","Pn1","Pn1Pn","lmP")
+
+## Fibonacci
+
+PnPn1 <- NULL; Pn2Pn1 <- NULL
+
+for (i in 1:10) {
+  PnPn1[i] <- Price[i+2]/Price[i+1]
+  Pn2Pn1[i] <- Price[i]/Price[i+1]
+}
+
+Pnlm <- summary(lm(PnPn1~Pn2Pn1)); Pnlm; FibProj=NULL; FibProj[1] <- Price[1]
+FibProj[2] <- Price[2]
+
+for (i in 1:14) {
+FibProj[i+2] <- Pnlm$coefficients[1]*FibProj[i+1]+Pnlm$coefficients[2]*FibProj[i]
+}; rm("Pnlm","Pn2Pn1","PnPn1")
+
+par(mfrow = c(1, 2))
+
+plot(Horse, Price, type = "b", col="blue", pch=19,  main = "Projection & Models", ylab="Price ($)")
+lines(Horse, DQProj, col = "darkred", lwd = 2); mse(Price,DQProj)
+lines(Horse, FibProj, col = "red", lwd = 2); mse(Price,FibProj)
+
+## Individual—wheelbase
+
+Wheelbase<-c(Car$wheelbase[1],Car$wheelbase[24],Car$wheelbase[44],Car$wheelbase[45],Car$wheelbase[56],Car$wheelbase[83],Car$wheelbase[88],Car$wheelbase[100],Car$wheelbase[130],Car$wheelbase[137],Car$wheelbase[174],Car$wheelbase[179],Car$wheelbase[199],Car$wheelbase[202])
+Price<-c(Car$price[1],Car$price[24],Car$price[44],Car$price[45],Car$price[56],Car$price[83],Car$price[88],Car$price[100],Car$price[130],Car$price[137],Car$price[174],Car$price[179],Car$price[199],Car$price[202])
+
+## Discrete Quadratic
+
+Pn=NULL; Pn1=NULL; Pn1Pn=NULL
+
+for (i in 1:5) {
+  Pn[i]<-Price[i]
+  Pn1[i]<-Price[i+1]
+  Pn1Pn[i]<-(Pn1[i]/Pn[i])
+}; lmP<-summary(lm(Pn1Pn~Pn)); lmP; DQProj=NULL; DQProj[1]<-Price[1]
+
+for (i in 1:13) {
+  DQProj[i+1]<-((lmP$coefficients[2]*DQProj[i]+lmP$coefficients[1])*DQProj[i])
+}; rm("Pn","Pn1","Pn1Pn","lmP")
+
+## Fibonacci
+
+PnPn1 <- NULL; Pn2Pn1 <- NULL
+
+for (i in 1:4) {
+  PnPn1[i] <- Price[i+2]/Price[i+1]
+  Pn2Pn1[i] <- Price[i]/Price[i+1]
+}
+
+Pnlm <- summary(lm(PnPn1~Pn2Pn1)); Pnlm; FibProj=NULL; FibProj[1] <- Price[1]
+FibProj[2] <- Price[2]
+
+for (i in 1:12) {
+FibProj[i+2] <- Pnlm$coefficients[1]*FibProj[i+1]+Pnlm$coefficients[2]*FibProj[i]
+}; rm("Pnlm","Pn2Pn1","PnPn1")
+
+plot(Wheelbase, Price, type = "b", col="blue", pch=19,  main = "Projection & Models", ylab="Price ($)")
+lines(Wheelbase, DQProj, col = "darkred", lwd = 2); mse(Price,DQProj)
+lines(Wheelbase, FibProj, col = "red", lwd = 2); mse(Price,FibProj)
+```
